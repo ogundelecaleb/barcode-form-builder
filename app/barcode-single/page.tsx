@@ -6,17 +6,25 @@ import html2canvas from 'html2canvas';
 import Link from 'next/link';
 
 export default function SingleBarcodePage() {
-  const [inputValue, setInputValue] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const barcodeRef = useRef<HTMLDivElement>(null);
+  const [codes, setCodes] = useState<string[]>(Array(10).fill(''));
+  const [isGenerating, setIsGenerating] = useState<number | null>(null);
+  const barcodeRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const downloadImage = async () => {
-    if (!barcodeRef.current || !inputValue) return;
+  const updateCode = (index: number, value: string) => {
+    const newCodes = [...codes];
+    newCodes[index] = value;
+    setCodes(newCodes);
+  };
+
+  const downloadImage = async (index: number) => {
+    const ref = barcodeRefs.current[index];
+    const code = codes[index];
+    if (!ref || !code) return;
     
-    setIsGenerating(true);
+    setIsGenerating(index);
     
     try {
-      const canvas = await html2canvas(barcodeRef.current, {
+      const canvas = await html2canvas(ref, {
         scale: 1,
         backgroundColor: '#ffffff',
         width: 192,
@@ -24,14 +32,14 @@ export default function SingleBarcodePage() {
       });
       
       const link = document.createElement('a');
-      link.download = `barcode-${inputValue}.png`;
+      link.download = `barcode-${code}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } catch (error) {
       console.error('Error generating image:', error);
       alert('Error generating image. Please try again.');
     } finally {
-      setIsGenerating(false);
+      setIsGenerating(null);
     }
   };
 
@@ -59,45 +67,48 @@ export default function SingleBarcodePage() {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto p-6">
+      <div className="max-w-4xl mx-auto p-6">
         <div className="bg-white p-6 rounded-lg shadow-md mb-6">
-          <h2 className="text-lg font-medium mb-4">Generate Barcode</h2>
-          <div className="space-y-4">
-            <input
-              type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Enter number or text"
-            />
-            <button
-              onClick={downloadImage}
-              disabled={isGenerating || !inputValue}
-              className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors"
-            >
-              {isGenerating ? 'Generating...' : 'Download as Image (2x2 inch)'}
-            </button>
+          <h2 className="text-lg font-medium mb-4">Generate Barcodes (Up to 10)</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {codes.map((code, index) => (
+              <div key={index} className="space-y-3">
+                <label className="text-sm font-medium text-gray-700">Code {index + 1}</label>
+                <input
+                  type="text"
+                  value={code}
+                  onChange={(e) => updateCode(index, e.target.value)}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder={`Enter code ${index + 1}`}
+                />
+                {code && (
+                  <div className="space-y-3">
+                    <div 
+                      ref={(el) => { barcodeRefs.current[index] = el; }}
+                      className="flex items-center justify-center bg-white border border-gray-300"
+                      style={{ width: '192px', height: '192px' }}
+                    >
+                      <Barcode
+                        value={code}
+                        width={1}
+                        height={60}
+                        fontSize={12}
+                        margin={5}
+                      />
+                    </div>
+                    <button
+                      onClick={() => downloadImage(index)}
+                      disabled={isGenerating === index}
+                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors text-sm"
+                    >
+                      {isGenerating === index ? 'Downloading...' : 'Download'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
-
-        {inputValue && (
-          <div className="bg-white p-6 rounded-lg shadow-md">
-            <h3 className="text-lg font-medium mb-4">Preview</h3>
-            <div 
-              ref={barcodeRef}
-              className="flex items-center justify-center bg-white border border-gray-300"
-              style={{ width: '192px', height: '192px' }}
-            >
-              <Barcode
-                value={inputValue}
-                width={1.6}
-                height={60}
-                fontSize={12}
-                margin={5}
-              />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -67,6 +67,7 @@ export default function SingleBarcodePage() {
         </div>
       </div>
 
+
       <div className="max-w-4xl mx-auto p-6">
         <div className="bg-white p-6 rounded-lg shadow-md mb-6">
           <h2 className="text-lg font-medium mb-4">Generate Barcodes (Up to 10)</h2>
